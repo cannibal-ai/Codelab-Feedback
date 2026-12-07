@@ -47,6 +47,28 @@
       flex-wrap: wrap
     }
 
+    .lang-switch {
+      margin-left: auto;
+      display: flex;
+      gap: 6px
+    }
+
+    .lang-switch button {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 99px;
+      padding: 6px 12px;
+      color: var(--mute);
+      cursor: pointer;
+      font: 500 14px Prompt, sans-serif
+    }
+
+    .lang-switch button[aria-pressed=true] {
+      background: var(--y);
+      color: var(--ink);
+      border-color: var(--y)
+    }
+
     .hint {
       font-size: 14px;
       background: var(--surf);
@@ -207,7 +229,8 @@
         mtt: {
           name: "เมืองทองธานี", teachers: [
             { name: "ครูไผ่", photo: "teacher/1.jpg" }, { name: "ครูฟลุ็ค", photo: "teacher/2.jpg" },
-            { name: "ครูโดนัท", photo: "teacher/3.jpg" }, { name: "ครูเชา", photo: "teacher/4.jpg" }]
+            { name: "ครูโดนัท", photo: "teacher/3.jpg" }, { name: "ครูเชา", photo: "teacher/4.jpg" },
+            { name: "ครูเฟรม", photo: "teacher/15.jpg" }, { name: "ครูโฟกัส", photo: "teacher/16.jpg" }]
         },
         rama2: {
           name: "พระราม 2", teachers: [
@@ -223,6 +246,32 @@
     /* ============================================ */
     const $ = s => document.querySelector(s), app = $('#app');
     const bk = new URLSearchParams(location.search).get('branch'), B = CONFIG.BRANCHES[bk];
+    const EN = {
+      branchNames: { mtt: 'Mueang Thong Thani', rama2: 'Rama 2' },
+      teachers: {
+        mtt: ['Teacher Phai', 'Teacher Fluke', 'Teacher Donut', 'Teacher Chao', 'Teacher Frame', 'Teacher Focus'],
+        rama2: ['Teacher Aom', 'Teacher Mo', 'Teacher Pae', 'Teacher Kai', 'Teacher Nat', 'Teacher Praewrung', 'Teacher Pae', 'Teacher Check', 'Teacher Pan']
+      },
+      questions: [
+        'Which teacher do you enjoy learning with the most?',
+        'What do you like most about learning?',
+        'Do you feel comfortable asking the teacher when you don’t understand?',
+        'What would you like to try next?',
+        'What would you like to change about the classroom?',
+        'Would you like to tell CodeLab anything?'
+      ],
+      choices: {
+        likes: ['Building robots', 'Writing code', 'Making games', 'Playing with friends'],
+        comfort: ['Very comfortable', 'Somewhat comfortable', 'Not very comfortable'],
+        activity: ['Rocketry', 'Robotics', 'Art + coding', 'Racing cars'],
+        change: ['Longer class time', 'More challenging projects', 'More activities', 'No changes']
+      },
+      ui: { choose: 'Please select a branch', staff: 'For staff: set this once, then add this page to the home screen.', thanks: 'Thank you!', note: 'Your feedback helps CodeLab improve.', again: 'Next person', placeholder: 'Type your message here', textarea: 'Message to CodeLab', demo: 'Demo mode: the Apps Script link is not configured. Answers will stay on this device.', branch: 'Branch', question: 'Question', of: 'of', anonymous: 'No name needed', back: 'Back', next: 'Next', submit: 'Submit' }
+    };
+    let language = localStorage.getItem('cl_language') === 'en' ? 'en' : 'th';
+    const tr = (th, en) => language === 'en' ? en : th;
+    function setLanguage(value) { language = value; try { localStorage.setItem('cl_language', value) } catch (e) { } document.documentElement.lang = value === 'en' ? 'en' : 'th'; document.title = value === 'en' ? 'CodeLab Feedback' : document.title; render() }
+    const teacherLabel = (name, index) => language === 'en' ? (EN.teachers[bk]?.[index] || 'Teacher') : name;
     const Q = [
       { k: 'teacher', t: 'เรียนกับครูคนไหนแล้วสนุกที่สุด?', o: B ? B.teachers.map(x => ({ l: x.name, p: x.photo })) : [] },
       { k: 'likes', t: 'ชอบอะไรที่สุดในการเรียน?', o: [['🤖', 'สร้างหุ่นยนต์'], ['💻', 'เขียนโค้ด'], ['🎮', 'ทำเกม'], ['👫', 'เล่นกับเพื่อน']] },
@@ -235,20 +284,22 @@
     let i = 0, a = {}, done = false, timer;
 
     function view() {
-      if (!B) return `<div class="thanks"><h1>เลือกสาขาของเครื่องนี้</h1><p class="hint">สำหรับเจ้าหน้าที่ ตั้งค่าครั้งเดียว แล้วเพิ่มหน้านี้ลงหน้าจอโฮม</p><div class="pick">${Object.entries(CONFIG.BRANCHES).map(([k, v]) => `<a class="opt" href="?branch=${k}" style="text-decoration:none">${v.name}</a>`).join('')}</div></div>`;
-      if (done) return `<div class="thanks"><div class="e">🎉</div><h1>ขอบคุณนะ!</h1><p style="font-size:20px;color:var(--mute)">ความคิดเห็นของหนูช่วยให้ CodeLab ดีขึ้น</p><button class="btn" id="again">เพื่อนคนต่อไป</button></div>`;
+      const switcher = `<div class="lang-switch" aria-label="Language"><button type="button" data-lang="th" aria-pressed="${language === 'th'}">ไทย</button><button type="button" data-lang="en" aria-pressed="${language === 'en'}">English</button></div>`;
+      if (!B) return `<div class="row">${switcher}</div><div class="thanks"><h1>${tr('เลือกสาขาของเครื่องนี้', EN.ui.choose)}</h1><p class="hint">${tr('สำหรับเจ้าหน้าที่ ตั้งค่าครั้งเดียว แล้วเพิ่มหน้านี้ลงหน้าจอโฮม', EN.ui.staff)}</p><div class="pick">${Object.entries(CONFIG.BRANCHES).map(([k, v]) => `<a class="opt" href="?branch=${k}" style="text-decoration:none">${language === 'en' ? EN.branchNames[k] : v.name}</a>`).join('')}</div></div>`;
+      if (done) return `<div class="row">${switcher}</div><div class="thanks"><div class="e">🎉</div><h1>${tr('ขอบคุณนะ!', EN.ui.thanks)}</h1><p style="font-size:20px;color:var(--mute)">${tr('ความคิดเห็นของหนูช่วยให้ CodeLab ดีขึ้น', EN.ui.note)}</p><button class="btn" id="again">${tr('เพื่อนคนต่อไป', EN.ui.again)}</button></div>`;
       const q = Q[i]; let body;
-      if (q.text) body = `<textarea id="tx" aria-label="ข้อความถึง CodeLab" placeholder="พิมพ์ได้เลย">${a[q.k] || ''}</textarea>`;
-      else body = `<div class="pick">${q.o.map((o, j) => { const p = norm(o); return `<button class="opt" data-j="${j}" aria-pressed="${a[q.k] === p.l}">${p.p ? `<img class="ph" src="${p.p}" alt="" onerror="this.outerHTML='<div class=ph>'+'${p.l.slice(-1)}'+'</div>'">` : `<span class="e">${p.e}</span>`}${p.l}</button>` }).join('')}</div>`;
-      return `${CONFIG.SCRIPT_URL.startsWith('PASTE') ? '<div class="warn">โหมดทดสอบ: ยังไม่ได้ใส่ลิงก์ Apps Script คำตอบจะค้างไว้ในเครื่อง</div>' : ''}
- <div class="top"><span class="hint">สาขา${B.name} · ข้อ ${i + 1} จาก ${Q.length}</span><span class="hint">ไม่ต้องใส่ชื่อ</span></div>
- <div class="bar"><b style="width:${(i + 1) / Q.length * 100}%"></b></div><h1>${q.t}</h1>${body}
- <div class="row"><button class="btn g" id="bk" ${i ? '' : 'disabled'}>ย้อนกลับ</button><button class="btn" id="nx">${i == Q.length - 1 ? 'ส่งเลย' : 'ต่อไป'}</button></div>`;
+      if (q.text) body = `<textarea id="tx" aria-label="${tr('ข้อความถึง CodeLab', EN.ui.textarea)}" placeholder="${tr('พิมพ์ได้เลย', EN.ui.placeholder)}">${a[q.k] || ''}</textarea>`;
+      else body = `<div class="pick">${q.o.map((o, j) => { const p = norm(o); const label = q.k === 'teacher' ? teacherLabel(p.l, j) : language === 'en' ? EN.choices[q.k][j] : p.l; return `<button class="opt" data-j="${j}" aria-pressed="${a[q.k] === p.l}">${p.p ? `<img class="ph" src="${p.p}" alt="" onerror="this.outerHTML='<div class=ph>'+'${p.l.slice(-1)}'+'</div>'">` : `<span class="e">${p.e}</span>`}${label}</button>` }).join('')}</div>`;
+      return `${CONFIG.SCRIPT_URL.startsWith('PASTE') ? `<div class="warn">${tr('โหมดทดสอบ: ยังไม่ได้ใส่ลิงก์ Apps Script คำตอบจะค้างไว้ในเครื่อง', EN.ui.demo)}</div>` : ''}
+ <div class="row"><span class="hint">${tr('สาขา', EN.ui.branch)} ${language === 'en' ? EN.branchNames[bk] : B.name} · ${tr('ข้อ', EN.ui.question)} ${i + 1} ${tr('จาก', EN.ui.of)} ${Q.length}</span><span class="hint">${tr('ไม่ต้องใส่ชื่อ', EN.ui.anonymous)}</span>${switcher}</div>
+ <div class="bar"><b style="width:${(i + 1) / Q.length * 100}%"></b></div><h1>${language === 'en' ? EN.questions[i] : q.t}</h1>${body}
+ <div class="row"><button class="btn g" id="bk" ${i ? '' : 'disabled'}>${tr('ย้อนกลับ', EN.ui.back)}</button><button class="btn" id="nx">${tr(i == Q.length - 1 ? 'ส่งเลย' : 'ต่อไป', i == Q.length - 1 ? EN.ui.submit : EN.ui.next)}</button></div>`;
     }
     function render() {
       app.innerHTML = view();
+      document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => setLanguage(b.dataset.lang));
       $('#again') && ($('#again').onclick = reset);
-      document.querySelectorAll('.opt[data-j]').forEach(b => b.onclick = () => { const q = Q[i]; a[q.k] = norm(q.o[+b.dataset.j]).l; document.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b)); setTimeout(next, 280) });
+      document.querySelectorAll('.opt[data-j]').forEach(b => b.onclick = () => { const q = Q[i]; a[q.k] = norm(q.o[+b.dataset.j]).l; document.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', x === b)) });
       $('#nx') && ($('#nx').onclick = next);
       $('#bk') && ($('#bk').onclick = () => { i--; render() });
       $('#tx') && ($('#tx').oninput = e => a[Q[i].k] = e.target.value);
@@ -283,6 +334,8 @@
       flushing = false;
     }
     addEventListener('online', flush); setInterval(flush, 30000);
+    document.documentElement.lang = language === 'en' ? 'en' : 'th';
+    if (language === 'en') document.title = 'CodeLab Feedback';
     render(); flush();
   </script>
 </body>
