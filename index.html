@@ -302,6 +302,7 @@
  <div class="row"><button class="btn g" id="bk" >${tr('ย้อนกลับ', EN.ui.back)}</button><button class="btn" id="nx">${tr(i == Q.length - 1 ? 'ส่งเลย' : 'ต่อไป', i == Q.length - 1 ? EN.ui.submit : EN.ui.next)}</button></div>`;
     }
     function render() {
+      document.querySelectorAll('.brand .lang-switch').forEach(el => el.remove());
       app.innerHTML = view();
       const headerLang = app.querySelector('.lang-switch');
       if (headerLang) document.querySelector('.brand').appendChild(headerLang);
